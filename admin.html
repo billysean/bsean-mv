@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Food Truck Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6ecd9; --card:#fffaf1; --line:#e6d3b3; --ink:#3b2412; --muted:#8a6a4c;
+    --wood:#7a4a24; --wood-dark:#4a2a12; --red:#d9443a; --red-dark:#9e2a22; --green:#2f7d32; --blue:#2f4f8a;
+    --new:#d9443a; --preparing:#c77a12; --done:#2f7d32; --cancelled:#8a8a8a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  a{color:var(--blue)}
+  [hidden]{display:none !important}
+
+  /* Login */
+  .login{min-height:100dvh;display:grid;place-items:center;padding:16px;
+         background:#1a1030 url(foodtruck-night.webp) center/cover}
+  .login form{width:min(380px,100%);background:var(--card);border:10px solid var(--wood);border-radius:16px;padding:26px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .login h1{font:400 36px/1 'Caveat Brush',cursive;margin:0 0 4px;color:var(--wood-dark)}
+  .login p{margin:0 0 16px;color:var(--muted)}
+
+  /* Layout */
+  header{position:sticky;top:0;z-index:10;background:var(--wood-dark);color:#fff6e6;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  .bar{max-width:1100px;margin:auto;display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+  .brand{font:400 26px/1 'Caveat Brush',cursive;margin-right:auto}
+  .who{font-size:13px;opacity:.8}
+  .bar a,.bar button{color:#fff6e6}
+  nav{max-width:1100px;margin:auto;display:flex;gap:4px;padding:0 12px;overflow-x:auto}
+  nav button{background:none;border:0;padding:10px 14px;cursor:pointer;font-weight:800;color:#e8d4b4;border-bottom:3px solid transparent;white-space:nowrap}
+  nav button[aria-selected="true"]{color:#fff;border-bottom-color:var(--red)}
+  nav .count{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--red);color:#fff;font-size:12px}
+  main{max-width:1100px;margin:auto;padding:20px 16px 80px}
+  h2{font:400 30px/1.1 'Caveat Brush',cursive;margin:0 0 4px;color:var(--wood-dark)}
+  .lead{margin:0 0 18px;color:var(--muted)}
+  h3{margin:26px 0 10px;font-size:18px;display:flex;align-items:center;gap:8px}
+  h3 small{font-weight:600;color:var(--muted);font-size:13px}
+
+  /* Controls */
+  label{display:block;font-weight:800;font-size:12px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
+  input[type=text],input[type=email],input[type=url],input[type=password],input:not([type]),select,textarea{
+    width:100%;padding:9px 11px;border-radius:10px;border:1.5px solid var(--line);background:#fff}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--wood)}
+  textarea{min-height:80px;resize:vertical}
+  .hint{font-size:12px;color:var(--muted);margin:4px 0 0;font-weight:600;text-transform:none;letter-spacing:0}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--wood);background:#fff;color:var(--wood-dark);font-weight:800;cursor:pointer;text-decoration:none}
+  .btn:hover{background:#fbf1e1}
+  .btn.primary{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 3px 0 var(--red-dark)}
+  .btn.primary:hover{background:#c93b31}
+  .btn.danger{border-color:#e3b0ab;color:var(--red-dark)}
+  .btn.small{padding:4px 9px;font-size:13px;border-radius:8px}
+  .btn.icon{padding:4px 8px;min-width:32px;justify-content:center}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .grid4{display:grid;grid-template-columns:90px 1fr 1fr 1fr;gap:0 12px}
+  @media (max-width:700px){ .grid2,.grid4{grid-template-columns:1fr} }
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  .empty{padding:30px;text-align:center;color:var(--muted);background:var(--card);border:1.5px dashed var(--line);border-radius:14px}
+
+  /* Orders */
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{padding:5px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font-weight:700;font-size:13px}
+  .chip[aria-pressed="true"]{background:var(--wood-dark);border-color:var(--wood-dark);color:#fff}
+  .order{display:grid;grid-template-columns:1fr auto;gap:6px 16px;border-left:6px solid var(--line)}
+  .order[data-status="new"]{border-left-color:var(--new)}
+  .order[data-status="preparing"]{border-left-color:var(--preparing)}
+  .order[data-status="done"]{border-left-color:var(--done)}
+  .order[data-status="cancelled"]{border-left-color:var(--cancelled);opacity:.7}
+  .order .name{font-weight:800;font-size:17px}
+  .order .meta{font-size:13px;color:var(--muted)}
+  .order .msg{grid-column:1/-1;white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px}
+  .order .side{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .order select{width:auto;font-weight:700}
+  .dish-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .dish-chips span{background:#fbe9dc;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+
+  /* Projects */
+  details.work{background:var(--card);border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px}
+  details.work > summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+  details.work > summary::-webkit-details-marker{display:none}
+  details.work > summary .t{font-weight:800}
+  details.work > summary .d{color:var(--muted);font-size:13px}
+  details.work > summary .grow{flex:1;min-width:0}
+  details.work > summary::before{content:"▸";color:var(--wood);transition:transform .15s}
+  details.work[open] > summary::before{transform:rotate(90deg)}
+  details.work .body{padding:0 16px 16px;border-top:1px dashed var(--line)}
+  .badge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#e9f2e9;color:var(--green);white-space:nowrap}
+  .badge.link{background:#e8eef9;color:var(--blue)}
+  .badge.special{background:#fde4e1;color:var(--red-dark)}
+  .step-note{display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center;margin-bottom:6px}
+  .step-note span{font-size:13px;font-weight:700}
+  .step-note em{color:var(--red);font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.04em;display:block}
+  @media (max-width:700px){ .step-note{grid-template-columns:1fr} }
+  fieldset{border:1.5px solid var(--line);border-radius:12px;padding:6px 14px 14px;margin:18px 0 0}
+  legend{font-weight:800;padding:0 6px;color:var(--wood-dark)}
+  .media-list{display:grid;gap:8px;margin:8px 0 12px}
+  .media{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+  .media .thumb{width:96px;aspect-ratio:4/3;border-radius:6px;background:#2b2118 center/cover;display:grid;place-items:center;color:#f2e2c0;font-size:24px;overflow:hidden}
+  .media .thumb img,.media .thumb video{width:100%;height:100%;object-fit:cover}
+  .media .src{font-size:12px;color:var(--muted);word-break:break-all;margin-top:4px}
+  .media .ctl{display:flex;gap:4px}
+  @media (max-width:600px){ .media{grid-template-columns:72px 1fr} .media .thumb{width:72px} .media .ctl{grid-column:1/-1;justify-content:flex-end} }
+  .upload{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .upload input[type=url]{flex:1;min-width:200px}
+
+  /* Menu */
+  .steps{display:grid;gap:8px;margin-top:8px}
+  .step{display:grid;grid-template-columns:28px 1fr 1fr 2fr auto;gap:8px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+  .step .n{font:400 22px/1 'Caveat Brush',cursive;color:var(--wood);text-align:center;padding-top:6px}
+  .step textarea{min-height:40px}
+  .step .ctl{display:flex;flex-direction:column;gap:4px}
+  @media (max-width:800px){ .step{grid-template-columns:28px 1fr} .step > :nth-child(n+3){grid-column:2} .step .ctl{flex-direction:row} }
+
+  /* Links editor */
+  .link-row{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:6px}
+
+  /* Toast */
+  .dirty{margin-right:auto;align-self:center;color:var(--red-dark);font-weight:800;font-size:13px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:var(--wood-dark);color:#fff;
+         padding:10px 18px;border-radius:12px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:.25s;z-index:100;max-width:calc(100vw - 32px)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.err{background:var(--red-dark)}
+  .loading{padding:40px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<section class="login" id="loginView" hidden>
+  <form id="loginForm">
+    <h1>🛎️ Kitchen door</h1>
+    <p>Sign in to manage your food truck.</p>
+    <label for="lEmail">Email</label>
+    <input id="lEmail" type="email" autocomplete="username" required>
+    <label for="lPass">Password</label>
+    <input id="lPass" type="password" autocomplete="current-password" required>
+    <div class="actions"><button class="btn primary" type="submit">Sign in</button></div>
+    <p class="hint" id="loginMsg" role="alert"></p>
+  </form>
+</section>
+
+<!-- Not an admin -->
+<section class="login" id="deniedView" hidden>
+  <form onsubmit="return false">
+    <h1>Staff only</h1>
+    <p id="deniedMsg"></p>
+    <div class="actions"><button class="btn" type="button" data-action="signout">Sign out</button></div>
+  </form>
+</section>
+
+<!-- App -->
+<div id="appView" hidden>
+  <header>
+    <div class="bar">
+      <div class="brand">🍳 Food Truck Admin</div>
+      <span class="who" id="who"></span>
+      <a class="btn small" href="./" target="_blank" rel="noopener" style="background:transparent;border-color:#a88663">View site ↗</a>
+      <button class="btn small" data-action="signout" style="background:transparent;border-color:#a88663">Sign out</button>
+    </div>
+    <nav role="tablist">
+      <button role="tab" data-tab="orders">Orders <span class="count" id="newCount" hidden></span></button>
+      <button role="tab" data-tab="projects">Projects</button>
+      <button role="tab" data-tab="menu">Menu &amp; recipes</button>
+      <button role="tab" data-tab="about">About me</button>
+    </nav>
+  </header>
+  <main id="main"><div class="loading">Loading…</div></main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+
+/* Same project as the site (index.html). The publishable key is safe to be public:
+   database rules (supabase/admin.sql) only let admins change anything. */
+const CFG = {
+  url: 'https://ntlcpphuxqzbritgscoj.supabase.co',
+  key: 'sb_publishable_1Szrp6UG4GXBn4KxGlJZEA_3tqtLJDX',
+  prefix: 'foodtruck_',
+  bucket: 'foodtruck',
+};
+const T = n => CFG.prefix + n;
+const sb = createClient(CFG.url, CFG.key);
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATUSES = ['new', 'preparing', 'done', 'cancelled'];
+const S = { tab: 'orders', dishes: [], works: [], profile: null, orders: [], filter: 'all', open: new Set(), user: null };
+
+/* ---------- Helpers ---------- */
+let toastTimer;
+function toast(msg, kind = 'ok'){
+  const t = $('#toast'); t.textContent = msg; t.className = `toast show ${kind === 'err' ? 'err' : ''}`;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = 'toast', kind === 'err' ? 5000 : 2200);
+}
+async function run(promise, okMsg){
+  const { data, error } = await promise;
+  if (error){ toast(error.message, 'err'); throw error; }
+  if (okMsg) toast(okMsg);
+  return data;
+}
+const isLocal = src => src && !/^(https?:)?\/\//.test(src) && !src.startsWith('media/') && !src.startsWith('/') && !src.startsWith('data:');
+const fileUrl = src => !src ? '' : isLocal(src) ? `${CFG.url}/storage/v1/object/public/${CFG.bucket}/${src.split('/').map(encodeURIComponent).join('/')}` : src;
+const ytId = src => (src.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/) || [])[1];
+const isVideoLink = src => /youtube\.com|youtu\.be|vimeo\.com|loom\.com/.test(src);
+const lines = v => v.split('\n').map(s => s.trim()).filter(Boolean);
+const commas = v => v.split(',').map(s => s.trim()).filter(Boolean);
+const when = iso => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const dishOf = id => S.dishes.find(d => d.id === id);
+const byPos = (a, b) => (a.position - b.position) || (a.id - b.id);
+
+// Rewrites `position` 1..n for a list in its current order.
+async function renumber(table, items){
+  await Promise.all(items.map((it, i) => it.position === i + 1 ? null :
+    sb.from(T(table)).update({ position: i + 1 }).eq('id', it.id).then(({ error }) => { if (error) throw error; })));
+}
+
+/* ---------- Auth ---------- */
+async function boot(){
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return show('login');
+  S.user = session.user;
+  const { data: admin } = await sb.from(T('admins')).select('user_id').eq('user_id', S.user.id).maybeSingle();
+  if (!admin){
+    $('#deniedMsg').textContent = `${S.user.email} isn't on the admin list. Add it by running supabase/admin.sql, or sign in with another account.`;
+    return show('denied');
+  }
+  $('#who').textContent = S.user.email;
+  show('app');
+  await loadAll();
+  setTab(S.tab);
+}
+function show(view){
+  $('#loginView').hidden = view !== 'login';
+  $('#deniedView').hidden = view !== 'denied';
+  $('#appView').hidden = view !== 'app';
+}
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button'); btn.disabled = true; $('#loginMsg').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+  btn.disabled = false;
+  if (error) { $('#loginMsg').textContent = error.message; return; }
+  $('#lPass').value = '';
+  boot();
+});
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-action="signout"]')){ await sb.auth.signOut(); location.reload(); }
+});
+
+/* ---------- Data ---------- */
+async function loadAll(){
+  const [dishes, works, profile, orders] = await Promise.all([
+    run(sb.from(T('dishes')).select(`*, steps:${T('recipe_steps')}(*)`).order('position')),
+    run(sb.from(T('works')).select(`*, media:${T('work_media')}(*)`).order('position')),
+    run(sb.from(T('profile')).select('*').eq('id', 1).maybeSingle()),
+    run(sb.from(T('orders')).select('*').order('created_at', { ascending: false })),
+  ]);
+  dishes.forEach(d => d.steps.sort(byPos));
+  works.forEach(w => w.media.sort(byPos));
+  Object.assign(S, { dishes: dishes.sort(byPos), works: works.sort(byPos), profile, orders: newestFirst(orders) });
+  updateNewCount();
+}
+async function loadOrders(){ S.orders = newestFirst(await run(sb.from(T('orders')).select('*').order('created_at', { ascending: false }))); updateNewCount(); }
+const newestFirst = list => list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+function updateNewCount(){
+  const n = S.orders.filter(o => o.status === 'new').length;
+  $('#newCount').hidden = !n; $('#newCount').textContent = n;
+}
+
+/* ---------- Tabs ---------- */
+function setTab(tab){
+  syncAllDishes(); syncAbout();
+  S.tab = tab;
+  document.querySelectorAll('nav [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  render();
+}
+document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+function render(){
+  const main = $('#main');
+  syncAllWorks();   // keep anything typed in open project cards
+  main.innerHTML = { orders: renderOrders, projects: renderProjects, menu: renderMenu, about: renderAbout }[S.tab]();
+  // Re-open the project cards that were open before re-rendering
+  main.querySelectorAll('details.work').forEach(d => {
+    d.open = S.open.has(+d.dataset.id);
+    d.addEventListener('toggle', () => d.open ? S.open.add(+d.dataset.id) : S.open.delete(+d.dataset.id));
+  });
+}
+
+/* ============ ORDERS ============ */
+function renderOrders(){
+  const counts = Object.fromEntries(STATUSES.map(s => [s, S.orders.filter(o => o.status === s).length]));
+  const list = S.filter === 'all' ? S.orders : S.orders.filter(o => o.status === S.filter);
+  return `
+    <div class="row" style="justify-content:space-between"><div><h2>Orders</h2><p class="lead">Requests from the food truck's order form, newest first.</p></div>
+      <button class="btn" data-action="refresh-orders">↻ Refresh</button></div>
+    <div class="filters">
+      ${['all', ...STATUSES].map(s => `<button class="chip" data-action="filter" data-filter="${s}" aria-pressed="${S.filter === s}">
+        ${s[0].toUpperCase() + s.slice(1)} (${s === 'all' ? S.orders.length : counts[s]})</button>`).join('')}
+    </div>
+    ${list.length ? list.map(o => `
+      <div class="card order" data-status="${esc(o.status)}" data-id="${o.id}">
+        <div>
+          <div class="name">${esc(o.name)}</div>
+          <div class="meta"><a href="mailto:${esc(o.email)}">${esc(o.email)}</a> · ${esc(when(o.created_at))} · #${o.id}</div>
+          <div class="dish-chips">${(o.dishes?.length ? o.dishes : ['Chef’s choice']).map(d => `<span>${esc(d)}</span>`).join('')}</div>
+        </div>
+        <div class="side">
+          <select data-action="status" aria-label="Order status">
+            ${STATUSES.map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}
+          </select>
+          <div class="row">
+            <a class="btn small" href="mailto:${esc(o.email)}?subject=${encodeURIComponent('Your Food Truck order #' + o.id)}">Reply</a>
+            <button class="btn small danger" data-action="delete-order">Delete</button>
+          </div>
+        </div>
+        <div class="msg">${esc(o.message)}</div>
+      </div>`).join('') : `<div class="empty">No ${S.filter === 'all' ? '' : S.filter + ' '}orders yet.</div>`}`;
+}
+
+/* ============ PROJECTS ============ */
+function renderProjects(){
+  return `
+    <h2>Projects</h2>
+    <p class="lead">Each dish's works card on the site. Click a project to edit it. Projects with a case study open the dish's recipe card.</p>
+    ${S.dishes.map(d => {
+      const works = S.works.filter(w => w.dish_id === d.id);
+      return `
+      <h3>${esc(d.emoji)} ${esc(d.name)} <small>${esc(d.category || '')}</small></h3>
+      ${works.map((w, i) => workCard(w, d, i, works.length)).join('') || '<div class="empty">No projects yet.</div>'}
+      <button class="btn" data-action="add-work" data-dish="${d.id}" style="margin-top:4px">+ Add project to ${esc(d.name)}</button>`;
+    }).join('')}`;
+}
+function workCard(w, d, i, n){
+  return `
+  <details class="work" data-id="${w.id}">
+    <summary>
+      <div class="grow"><div class="t">${esc(w.title)}</div><div class="d">${esc(w.description || '')}</div></div>
+      ${w.is_chefs_special ? '<span class="badge special">★ Chef\'s Special</span>' : ''}
+      ${w.has_case_study ? '<span class="badge">Recipe card</span>' : '<span class="badge link">Link only</span>'}
+      <button class="btn icon small" data-action="move-work" data-dir="-1" ${i === 0 ? 'disabled' : ''} title="Move up">↑</button>
+      <button class="btn icon small" data-action="move-work" data-dir="1" ${i === n - 1 ? 'disabled' : ''} title="Move down">↓</button>
+    </summary>
+    <div class="body">
+      <div class="grid2">
+        <div><label>Title</label><input name="title" value="${esc(w.title)}"></div>
+        <div><label>Short line (works card)</label><input name="description" value="${esc(w.description)}"></div>
+      </div>
+      <label>Project link</label><input name="url" type="url" placeholder="https://…" value="${esc(w.url)}">
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--ink)">
+        <input type="checkbox" name="has_case_study" ${w.has_case_study ? 'checked' : ''}> Show a recipe card (case study) for this project
+      </label>
+      <p class="hint">Unticked: clicking the project just opens the link above.</p>
+
+      <fieldset><legend>Recipe card</legend>
+        <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--ink)">
+          <input type="checkbox" name="is_chefs_special" ${w.is_chefs_special ? 'checked' : ''}> ★ Chef's Special: show the red stamp on this recipe card
+        </label>
+        <div class="grid2">
+          <div><label>Your role (Chef)</label><input name="cs_role" value="${esc(w.cs_role)}" placeholder="e.g. Lead analyst"></div>
+          <div><label>Year</label><input name="cs_year" value="${esc(w.cs_year)}" placeholder="2026"></div>
+        </div>
+        <label>Description</label><textarea name="cs_description" placeholder="What it is and the problem it solved">${esc(w.cs_description)}</textarea>
+        <label>Ingredients (tools)</label><input name="tools" value="${esc((w.tools || []).join(', '))}" placeholder="GTM, Segment, BigQuery">
+        <p class="hint">Separate with commas.</p>
+        <label>Method notes: what you did in each step</label>
+        ${d.steps.map((s, k) => `
+          <div class="step-note"><span>${k + 1}. ${esc(s.cook)}<em>${esc(s.phase)}</em></span>
+            <input name="note" data-k="${k}" value="${esc((w.step_notes || [])[k] || '')}" placeholder="Optional"></div>`).join('') || '<p class="hint">This dish has no recipe steps yet (Menu &amp; recipes tab).</p>'}
+        <label>Chef's notes (results)</label><textarea name="results" placeholder="One per line, e.g.&#10;Consent rate up 25%">${esc((w.results || []).join('\n'))}</textarea>
+      </fieldset>
+
+      <fieldset><legend>Screenshots &amp; videos</legend>
+        <div class="media-list">${w.media.map((m, k) => mediaRow(m, k, w.media.length)).join('') || '<p class="hint">Nothing yet.</p>'}</div>
+        <div class="upload">
+          <label class="btn" style="margin:0;text-transform:none;font-size:14px;letter-spacing:0;color:var(--wood-dark)">⬆ Upload files
+            <input type="file" data-action="upload" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden></label>
+          <input type="url" name="media_link" placeholder="…or paste a YouTube / Vimeo / Loom / image link">
+          <button class="btn" data-action="add-link">Add link</button>
+        </div>
+        <p class="hint">Videos fill a whole row and play on a loop like a GIF. Keep video files small (under ~20 MB).</p>
+      </fieldset>
+
+      <div class="actions">
+        ${w._dirty ? '<span class="dirty">● Unsaved changes</span>' : ''}
+        <button class="btn danger" data-action="delete-work">Delete project</button>
+        <button class="btn primary" data-action="save-work">Save project</button>
+      </div>
+    </div>
+  </details>`;
+}
+function mediaRow(m, k, n){
+  const url = fileUrl(m.src), yt = m.type === 'video' && ytId(m.src);
+  const thumb = m.type === 'image' ? `<img src="${esc(url)}" alt="">`
+    : yt ? `<img src="https://img.youtube.com/vi/${yt}/mqdefault.jpg" alt="">`
+    : isVideoLink(m.src) ? '▶' : `<video src="${esc(url)}#t=0.5" muted preload="metadata"></video>`;
+  return `
+  <div class="media" data-media="${m.id}">
+    <div class="thumb">${thumb}</div>
+    <div><input name="caption" value="${esc(m.caption)}" placeholder="Caption" data-action="caption">
+      <div class="src">${m.type === 'video' ? '🎬' : '🖼️'} ${esc(m.src)}</div></div>
+    <div class="ctl">
+      <button class="btn icon small" data-action="move-media" data-dir="-1" ${k === 0 ? 'disabled' : ''} title="Move up">↑</button>
+      <button class="btn icon small" data-action="move-media" data-dir="1" ${k === n - 1 ? 'disabled' : ''} title="Move down">↓</button>
+      <button class="btn icon small danger" data-action="delete-media" title="Remove">✕</button>
+    </div>
+  </div>`;
+}
+
+/* ============ MENU & RECIPES ============ */
+function renderMenu(){
+  return `
+    <h2>Menu &amp; recipes</h2>
+    <p class="lead">The three plates on the table, in order (1 = left, 2 = middle, 3 = right), and each dish's recipe.</p>
+    ${S.dishes.map(d => `
+      <div class="card" data-dish="${d.id}">
+        <div class="grid4">
+          <div><label>Emoji</label><input name="emoji" value="${esc(d.emoji)}"></div>
+          <div><label>Dish name</label><input name="name" value="${esc(d.name)}"></div>
+          <div><label>Type of work</label><input name="category" value="${esc(d.category)}"></div>
+          <div><label>Subtitle</label><input name="subtitle" value="${esc(d.subtitle)}"></div>
+        </div>
+        <label>Recipe: cooking step → project phase</label>
+        <div class="steps">${d.steps.map((s, k) => stepRow(s, k, d.steps.length)).join('')}</div>
+        <p class="hint">Reordering or removing steps shifts the per-step notes in this dish's projects, so check them afterwards.</p>
+        <div class="actions">
+          ${d._dirty ? '<span class="dirty">● Unsaved changes</span>' : ''}
+          <button class="btn" data-action="add-step">+ Add step</button>
+          <button class="btn primary" data-action="save-dish">Save ${esc(d.name)}</button>
+        </div>
+      </div>`).join('')}`;
+}
+function stepRow(s, k, n){
+  return `
+  <div class="step">
+    <div class="n">${k + 1}</div>
+    <input name="cook" value="${esc(s.cook)}" placeholder="Cooking step" aria-label="Cooking step">
+    <input name="phase" value="${esc(s.phase)}" placeholder="Phase" aria-label="Phase">
+    <textarea name="text" placeholder="What this phase means" aria-label="Description">${esc(s.text)}</textarea>
+    <div class="ctl">
+      <button class="btn icon small" data-action="move-step" data-dir="-1" ${k === 0 ? 'disabled' : ''} title="Move up">↑</button>
+      <button class="btn icon small" data-action="move-step" data-dir="1" ${k === n - 1 ? 'disabled' : ''} title="Move down">↓</button>
+      <button class="btn icon small danger" data-action="remove-step" title="Remove">✕</button>
+    </div>
+  </div>`;
+}
+
+/* ============ ABOUT ============ */
+function renderAbout(){
+  const p = S.profile || { name: '', role: '', bio: '', email: '', skills: [], links: [] };
+  return `
+    <h2>About me</h2>
+    <p class="lead">The chalkboard card that opens from the "Today's Menu" board. Your name also signs the recipe cards.</p>
+    <div class="card" id="aboutForm">
+      <div class="grid2">
+        <div><label>Name</label><input name="name" value="${esc(p.name)}"></div>
+        <div><label>Role</label><input name="role" value="${esc(p.role)}"></div>
+      </div>
+      <label>Bio</label><textarea name="bio">${esc(p.bio)}</textarea>
+      <label>Contact email (the "Email" link)</label><input name="email" type="email" value="${esc(p.email)}">
+      <label>Skills ("On the menu")</label><input name="skills" value="${esc((p.skills || []).join(', '))}">
+      <p class="hint">Separate with commas.</p>
+      <label>Links ("Find me")</label>
+      <div id="links">${(p.links || []).map(linkRow).join('')}</div>
+      <button class="btn small" data-action="add-link-row">+ Add link</button>
+      <div class="actions">${p._dirty ? '<span class="dirty">● Unsaved changes</span>' : ''}<button class="btn primary" data-action="save-about">Save</button></div>
+    </div>`;
+}
+const linkRow = l => `<div class="link-row"><input name="label" value="${esc(l.label)}" placeholder="Label"><input name="lurl" type="url" value="${esc(l.url)}" placeholder="https://…"><button class="btn icon small danger" data-action="remove-link-row">✕</button></div>`;
+
+/* ---------- Actions ---------- */
+const main = $('#main');
+main.addEventListener('click', async e => {
+  const el = e.target.closest('[data-action]');
+  if (!el || el.tagName === 'SELECT' || el.dataset.action === 'caption' || el.dataset.action === 'upload') return;
+  const a = el.dataset.action;
+  if (el.closest('summary')) e.preventDefault();   // buttons inside a card header don't toggle it
+  try {
+    el.disabled = true;
+    await (ACTIONS[a] && ACTIONS[a](el));
+  } catch (err) { console.error(err); }
+  finally { if (document.contains(el)) el.disabled = false; }
+});
+main.addEventListener('change', async e => {
+  const el = e.target;
+  try {
+    if (el.dataset.action === 'status') await ACTIONS.status(el);
+    if (el.dataset.action === 'caption') await ACTIONS.caption(el);
+    if (el.dataset.action === 'upload') await ACTIONS.upload(el);
+  } catch (err) { console.error(err); }
+});
+
+const workOf = el => S.works.find(w => w.id === +el.closest('details.work').dataset.id);
+const ACTIONS = {
+  /* Orders */
+  'refresh-orders': async () => { await loadOrders(); render(); toast('Orders refreshed'); },
+  filter: async el => { S.filter = el.dataset.filter; render(); },
+  status: async el => {
+    const id = +el.closest('.order').dataset.id, status = el.value;
+    await run(sb.from(T('orders')).update({ status }).eq('id', id), `Order #${id} marked ${status}`);
+    S.orders.find(o => o.id === id).status = status; updateNewCount(); render();
+  },
+  'delete-order': async el => {
+    const id = +el.closest('.order').dataset.id;
+    if (!confirm(`Delete order #${id}? This can't be undone.`)) return;
+    await run(sb.from(T('orders')).delete().eq('id', id), 'Order deleted');
+    S.orders = S.orders.filter(o => o.id !== id); updateNewCount(); render();
+  },
+
+  /* Projects */
+  'add-work': async el => {
+    const dish_id = +el.dataset.dish, pos = S.works.filter(w => w.dish_id === dish_id).length + 1;
+    const row = await run(sb.from(T('works')).insert({ dish_id, position: pos, title: 'New project', has_case_study: true }).select().single(), 'Project added');
+    S.works.push({ ...row, media: [] }); S.open.add(row.id); render();
+    document.querySelector(`details.work[data-id="${row.id}"] input[name=title]`)?.select();
+  },
+  'save-work': async el => {
+    const w = workOf(el), patch = readWork(el.closest('details.work'));
+    await run(sb.from(T('works')).update(patch).eq('id', w.id), 'Project saved');
+    Object.assign(w, patch, { _dirty: false }); render();
+  },
+  'delete-work': async el => {
+    const w = workOf(el);
+    if (!confirm(`Delete "${w.title}" and its screenshots/videos? This can't be undone.`)) return;
+    const files = w.media.map(m => m.src).filter(isLocal);
+    await run(sb.from(T('works')).delete().eq('id', w.id), 'Project deleted');
+    if (files.length) await sb.storage.from(CFG.bucket).remove(files);
+    S.works = S.works.filter(x => x.id !== w.id);
+    await renumber('works', S.works.filter(x => x.dish_id === w.dish_id));
+    S.works.filter(x => x.dish_id === w.dish_id).forEach((x, i) => x.position = i + 1);
+    render();
+  },
+  'move-work': async el => {
+    const w = workOf(el), list = S.works.filter(x => x.dish_id === w.dish_id), i = list.indexOf(w), j = i + +el.dataset.dir;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    await renumber('works', list);
+    list.forEach((x, k) => x.position = k + 1); S.works.sort(byPos); render();
+  },
+
+  /* Media */
+  upload: async input => {
+    const w = workOf(input), files = [...input.files]; input.value = '';
+    for (const f of files){
+      const safe = f.name.toLowerCase().replace(/[^a-z0-9.\-_]+/g, '-');
+      const path = `works/${w.id}/${Date.now()}-${safe}`;
+      toast(`Uploading ${f.name}…`);
+      const { error } = await sb.storage.from(CFG.bucket).upload(path, f, { cacheControl: '31536000', contentType: f.type });
+      if (error){ toast(`${f.name}: ${error.message}`, 'err'); continue; }
+      const row = await run(sb.from(T('work_media')).insert({
+        work_id: w.id, position: w.media.length + 1, type: f.type.startsWith('video/') ? 'video' : 'image',
+        src: path, caption: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ') }).select().single());
+      w.media.push(row);
+    }
+    render(); toast('Upload done');
+  },
+  'add-link': async el => {
+    const w = workOf(el), input = el.closest('.upload').querySelector('[name=media_link]'), src = input.value.trim();
+    if (!/^https?:\/\//.test(src)) return toast('Paste a full link starting with https://', 'err');
+    const type = isVideoLink(src) || /\.(mp4|webm|mov)(\?|$)/i.test(src) ? 'video' : 'image';
+    const row = await run(sb.from(T('work_media')).insert({ work_id: w.id, position: w.media.length + 1, type, src, caption: '' }).select().single(), 'Added');
+    w.media.push(row); render();
+  },
+  caption: async input => {
+    const w = workOf(input), m = w.media.find(x => x.id === +input.closest('[data-media]').dataset.media);
+    await run(sb.from(T('work_media')).update({ caption: input.value.trim() }).eq('id', m.id), 'Caption saved');
+    m.caption = input.value.trim();
+  },
+  'move-media': async el => {
+    const w = workOf(el), m = w.media.find(x => x.id === +el.closest('[data-media]').dataset.media);
+    const i = w.media.indexOf(m), j = i + +el.dataset.dir;
+    if (j < 0 || j >= w.media.length) return;
+    [w.media[i], w.media[j]] = [w.media[j], w.media[i]];
+    await renumber('work_media', w.media); w.media.forEach((x, k) => x.position = k + 1); render();
+  },
+  'delete-media': async el => {
+    const w = workOf(el), m = w.media.find(x => x.id === +el.closest('[data-media]').dataset.media);
+    if (!confirm('Remove this screenshot/video?')) return;
+    await run(sb.from(T('work_media')).delete().eq('id', m.id), 'Removed');
+    if (isLocal(m.src)) await sb.storage.from(CFG.bucket).remove([m.src]);
+    w.media = w.media.filter(x => x !== m);
+    await renumber('work_media', w.media); w.media.forEach((x, k) => x.position = k + 1); render();
+  },
+
+  /* Menu */
+  'add-step': async el => {
+    const box = el.closest('[data-dish]'), d = dishOf(+box.dataset.dish);
+    syncSteps(box, d); d.steps.push({ cook: '', phase: '', text: '' }); d._dirty = true; render();
+    document.querySelector(`[data-dish="${d.id}"] .step:last-child input`)?.focus();
+  },
+  'remove-step': async el => {
+    const box = el.closest('[data-dish]'), d = dishOf(+box.dataset.dish), k = [...box.querySelectorAll('.step')].indexOf(el.closest('.step'));
+    syncSteps(box, d); d.steps.splice(k, 1); d._dirty = true; render(); toast('Step removed. Click Save to keep the change.');
+  },
+  'move-step': async el => {
+    const box = el.closest('[data-dish]'), d = dishOf(+box.dataset.dish), i = [...box.querySelectorAll('.step')].indexOf(el.closest('.step')), j = i + +el.dataset.dir;
+    syncSteps(box, d); [d.steps[i], d.steps[j]] = [d.steps[j], d.steps[i]]; d._dirty = true; render();
+  },
+  'save-dish': async el => {
+    syncAllDishes();
+    const box = el.closest('[data-dish]'), d = dishOf(+box.dataset.dish), v = n => box.querySelector(`.grid4 [name=${n}]`).value.trim();
+    const steps = d.steps.filter(s => s.cook.trim() && s.phase.trim());
+    if (steps.length < d.steps.length && !confirm('Steps without a cooking step and phase will be dropped. Continue?')) return;
+    const patch = { name: v('name') || d.name, emoji: v('emoji') || '🍽️', category: v('category') || null, subtitle: v('subtitle') || null };
+    await run(sb.from(T('dishes')).update(patch).eq('id', d.id));
+    // Replace the recipe: add the new steps first, then remove the old ones (so nothing is lost if a step fails)
+    const fresh = await run(sb.from(T('recipe_steps')).insert(steps.map((s, i) => ({ dish_id: d.id, position: i + 1, cook: s.cook.trim(), phase: s.phase.trim(), text: s.text.trim() || null }))).select());
+    const allOld = (await run(sb.from(T('recipe_steps')).select('id').eq('dish_id', d.id))).map(r => r.id).filter(id => !fresh.some(f => f.id === id));
+    if (allOld.length) await run(sb.from(T('recipe_steps')).delete().in('id', allOld));
+    Object.assign(d, patch, { steps: fresh.sort(byPos), _dirty: false });
+    toast(`${d.name} saved`); render();
+  },
+
+  /* About */
+  'add-link-row': async () => { $('#links').insertAdjacentHTML('beforeend', linkRow({ label: '', url: '' })); $('#links .link-row:last-child input').focus(); },
+  'remove-link-row': async el => { el.closest('.link-row').remove(); },
+  'save-about': async () => {
+    const box = $('#aboutForm'), v = n => box.querySelector(`[name=${n}]`).value.trim();
+    const links = [...box.querySelectorAll('.link-row')].map(r => ({ label: r.querySelector('[name=label]').value.trim(), url: r.querySelector('[name=lurl]').value.trim() })).filter(l => l.label && l.url);
+    const row = { id: 1, name: v('name') || 'Your Name', role: v('role') || null, bio: v('bio') || null, email: v('email') || null, skills: commas(v('skills')), links };
+    S.profile = await run(sb.from(T('profile')).upsert(row).select().single(), 'About me saved');
+    render();
+  },
+};
+/* ---------- Keeping unsaved typing across re-renders ----------
+   These copy what's typed on screen into memory (not the database) and mark it "Unsaved changes". */
+function readWork(box){
+  const v = n => box.querySelector(`[name=${n}]`).value.trim();
+  const notes = [...box.querySelectorAll('[name=note]')].map(i => i.value.trim());
+  while (notes.length && !notes[notes.length - 1]) notes.pop();
+  return {
+    title: v('title') || 'Untitled', description: v('description') || null, url: v('url') || null,
+    has_case_study: box.querySelector('[name=has_case_study]').checked,
+    is_chefs_special: box.querySelector('[name=is_chefs_special]').checked,
+    cs_role: v('cs_role') || null, cs_year: v('cs_year') || null, cs_description: v('cs_description') || null,
+    tools: commas(v('tools')), results: lines(box.querySelector('[name=results]').value), step_notes: notes,
+  };
+}
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+function syncAllWorks(){
+  document.querySelectorAll('#main details.work').forEach(box => {
+    const w = S.works.find(x => x.id === +box.dataset.id); if (!w) return;
+    const now = readWork(box);
+    if (Object.keys(now).some(k => !same(now[k], w[k]))) { Object.assign(w, now); w._dirty = true; }
+  });
+}
+function syncSteps(box, d){
+  const v = n => box.querySelector(`.grid4 [name=${n}]`).value;
+  const fields = { name: v('name'), emoji: v('emoji'), category: v('category'), subtitle: v('subtitle') };
+  let dirty = Object.keys(fields).some(k => (fields[k] || '') !== (d[k] || ''));
+  const rows = [...box.querySelectorAll('.step')];
+  rows.forEach((r, k) => {
+    const next = { cook: r.querySelector('[name=cook]').value, phase: r.querySelector('[name=phase]').value, text: r.querySelector('[name=text]').value };
+    if (!d.steps[k] || ['cook', 'phase', 'text'].some(f => (next[f] || '') !== (d.steps[k][f] || ''))) dirty = true;
+    d.steps[k] = { ...d.steps[k], ...next };
+  });
+  Object.assign(d, fields);
+  if (dirty) d._dirty = true;
+}
+function syncAllDishes(){
+  document.querySelectorAll('#main [data-dish]').forEach(box => { if (box.querySelector('.grid4')) syncSteps(box, dishOf(+box.dataset.dish)); });
+}
+function syncAbout(){
+  const box = document.querySelector('#aboutForm'); if (!box) return;
+  const v = n => box.querySelector(`[name=${n}]`).value.trim();
+  const draft = { ...(S.profile || { id: 1 }), name: v('name'), role: v('role'), bio: v('bio'), email: v('email'), skills: commas(v('skills')),
+    links: [...box.querySelectorAll('.link-row')].map(r => ({ label: r.querySelector('[name=label]').value.trim(), url: r.querySelector('[name=lurl]').value.trim() })) };
+  if (['name', 'role', 'bio', 'email', 'skills', 'links'].some(k => !same(draft[k] || null, (S.profile || {})[k] || null))) S.profile = { ...draft, _dirty: true };
+}
+
+sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') show('login'); });
+boot().catch(err => { console.error(err); toast(err.message || 'Something went wrong', 'err'); });
+</script>
+</body>
+</html>

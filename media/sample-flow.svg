@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+  <rect width="1280" height="800" fill="#eef2f7"/>
+  <g font-family="sans-serif" font-size="26" font-weight="700" fill="#1f2937" text-anchor="middle">
+    <g transform="translate(110 140)"><rect width="300" height="520" rx="36" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+      <text x="150" y="70">1. Pick a date</text><g fill="#e2e8f0"><rect x="40" y="110" width="220" height="200" rx="12"/></g><rect x="40" y="420" width="220" height="56" rx="28" fill="#2563eb"/></g>
+    <g transform="translate(490 140)"><rect width="300" height="520" rx="36" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+      <text x="150" y="70">2. Choose a slot</text><g fill="#dbeafe"><rect x="40" y="110" width="220" height="50" rx="10"/><rect x="40" y="175" width="220" height="50" rx="10"/><rect x="40" y="240" width="220" height="50" rx="10" fill="#2563eb"/></g><rect x="40" y="420" width="220" height="56" rx="28" fill="#2563eb"/></g>
+    <g transform="translate(870 140)"><rect width="300" height="520" rx="36" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+      <text x="150" y="70">3. Confirmed!</text><circle cx="150" cy="230" r="80" fill="#22c55e"/><path d="M110 230l30 30 55-60" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/></g>
+    <g stroke="#94a3b8" stroke-width="5" fill="none"><path d="M420 400h60"/><path d="M800 400h60"/></g>
+  </g>
+  <text x="640" y="760" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#94a3b8">Sample screenshot: replace with your own</text>
+</svg>

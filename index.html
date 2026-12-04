@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food Truck Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Caveat+Brush&family=Special+Elite&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --wood:#7a4a24; --wood-dark:#4a2a12; --cream:#fff6e6; --red:#d9443a;
+    --ink:#3b2412; --chalk:#2e2a26; --glow:255,214,140;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#1a1030;font-family:Nunito,system-ui,sans-serif;color:var(--ink);overflow:hidden}
+  body{position:fixed;inset:0}   /* stops iOS Safari rubber-band scrolling */
+
+  /* Fallback behind the stage while the image loads */
+  .backdrop{position:fixed;inset:-40px;background:url(foodtruck-night.webp) center/cover;filter:blur(28px) brightness(.55);z-index:0}
+
+  /* The stage always covers the whole screen (like background-size: cover) while keeping
+     the image's exact shape, so hotspots stay aligned. Edges are cropped as needed.
+     dvw/dvh follow Safari's moving address bar; the vw/vh lines are for older browsers. */
+  .stage{
+    --ar: 1672 / 941;
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:max(100vw, calc(100vh * var(--ar)));
+    height:max(100vh, calc(100vw / (var(--ar))));
+    width:max(100dvw, calc(100dvh * var(--ar)));
+    height:max(100dvh, calc(100dvw / (var(--ar))));
+    background:url(foodtruck-night.webp) center/100% 100% no-repeat;
+    z-index:1;
+  }
+  /* Phones and other tall screens use the portrait picture */
+  @media (max-aspect-ratio: 1/1){
+    .stage{ --ar: 1024 / 1536; background-image:url(foodtruck-night-mobile.webp) }
+    .backdrop{ background-image:url(foodtruck-night-mobile.webp) }
+  }
+
+  /* Hotspots */
+  .hot{position:absolute;cursor:pointer;border-radius:40%;background:none;border:0;padding:0;
+       transition:box-shadow .25s, background .25s}
+  .hot:hover,.hot:focus-visible,.hot.active{
+    background:radial-gradient(closest-side, rgba(var(--glow),.28), rgba(var(--glow),0));
+    outline:none;
+  }
+  .hot .tag{
+    position:absolute;left:50%;bottom:100%;transform:translate(calc(-50% + var(--dx,0px)),6px);opacity:0;
+    background:var(--cream);color:var(--wood-dark);font:800 clamp(10px,1vw,14px)/1 Nunito,sans-serif;
+    padding:6px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;
+    box-shadow:0 4px 12px rgba(0,0,0,.25);transition:.2s;
+  }
+  .hot:hover .tag,.hot:focus-visible .tag{opacity:1;transform:translate(calc(-50% + var(--dx,0px)),-4px)}
+
+  #truck:hover,#truck:focus-visible{background:radial-gradient(ellipse at 50% 70%, rgba(var(--glow),.22), rgba(var(--glow),0) 70%)}
+  #truck{border-radius:18px}
+  #truck .tag{bottom:38%;top:auto}   /* sits on the counter, just above the "Click Here to Order" sign */
+  #menu{border-radius:10px;z-index:2}
+  .food{z-index:3}
+
+  /* Hotspot positions, in % of the picture — landscape (desktop / tablet) */
+  #truck{left:24%;  top:2%;    width:59.5%; height:72%}
+  #menu {left:11.7%;top:37.7%; width:21.3%; height:42%}
+  #f1   {left:18.2%;top:69%;   width:25.5%; height:24.5%}
+  #f2   {left:43%;  top:71.7%; width:18%;   height:18.6%}
+  #f3   {left:60.4%;top:74.4%; width:26.3%; height:21.3%}
+  .pulse{left:34.1%;top:46.8%; width:43.1%; height:15.4%}
+
+  /* …and portrait (phones) */
+  @media (max-aspect-ratio: 1/1){
+    #truck{left:20%;  top:17%;   width:76%;  height:47%}
+    #menu {left:3%;   top:45%;   width:33%;  height:29%}
+    #f1   {left:8.5%; top:72%;   width:42%;  height:16%}
+    #f2   {left:41%;  top:67.5%; width:27%;  height:11.5%}
+    #f3   {left:55%;  top:75%;   width:44%;  height:14%}
+    .pulse{left:32%;  top:49%;   width:59%;  height:9.5%}
+    #truck .tag{bottom:32%}
+    .hot .tag{font-size:12px}
+  }
+
+  /* Pulsing hint on the "Click Here to Order" sign */
+  .pulse{position:absolute;border-radius:12px;pointer-events:none;
+         box-shadow:0 0 0 0 rgba(var(--glow),.7);animation:pulse 2.4s infinite;z-index:1}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--glow),.55)}70%{box-shadow:0 0 0 18px rgba(var(--glow),0)}100%{box-shadow:0 0 0 0 rgba(var(--glow),0)}}
+
+  /* Hover card for dishes (works) */
+  .work-card{
+    position:absolute;z-index:10;width:min(340px,80vw);
+    background:var(--cream);border-radius:18px;padding:16px 16px 14px;
+    box-shadow:0 18px 40px rgba(0,0,0,.35);border:3px solid var(--wood);
+    opacity:0;transform:translateY(10px) scale(.96);pointer-events:none;transition:.22s ease;
+  }
+  .work-card.show{opacity:1;transform:none;pointer-events:auto}
+  .work-card h3{margin:0 0 2px;font:400 28px/1 'Caveat Brush',cursive;color:var(--red)}
+  .work-card .sub{margin:0 0 12px;font-size:13px;color:#7b5a3e}
+  .works{display:grid;gap:10px}
+  .work{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;width:100%;text-align:left;font:inherit;cursor:pointer;
+        padding:8px;border-radius:12px;background:#fff;border:1px solid #f0dcc0;transition:.15s}
+  .work .go{margin-left:auto;font-size:16px;color:var(--wood);flex:none}
+
+  /* Old recipe card (case study) */
+  .recipe{
+    --paper:#f2e2c0; --ink2:#3a2a1c; --pen:#2f4f8a; --stamp:#b5352b;
+    width:min(620px,100%);border-radius:4px;color:var(--ink2);padding:34px 34px 28px;
+    font-family:'Special Elite','Courier New',monospace;
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(circle at 90% 88%, transparent 38px, rgba(130,80,25,.16) 40px, rgba(130,80,25,.05) 44px, transparent 46px),
+      radial-gradient(ellipse at 8% 20%, rgba(160,110,40,.14), transparent 30%),
+      radial-gradient(ellipse at 70% 40%, rgba(160,110,40,.08), transparent 35%),
+      repeating-linear-gradient(0deg, transparent 0 31px, rgba(60,90,150,.10) 31px 32px);
+    box-shadow:inset 0 0 70px rgba(120,75,25,.35), 0 25px 50px rgba(0,0,0,.45);
+  }
+  .overlay .modal.recipe{transform:translateY(24px) rotate(-3deg) scale(.96)}
+  .overlay.show .modal.recipe{transform:rotate(-.6deg)}
+  .recipe::before{content:"";position:absolute;top:0;left:50%;width:120px;height:30px;transform:translateX(-50%) rotate(-2deg);
+    background:rgba(255,250,230,.6);box-shadow:0 1px 3px rgba(0,0,0,.15);border-left:2px dashed rgba(0,0,0,.05);border-right:2px dashed rgba(0,0,0,.05)}
+  .recipe .close{background:rgba(58,42,28,.12);color:var(--ink2);font-family:Nunito,sans-serif}
+  .recipe .no{font-size:13px;letter-spacing:.12em;text-transform:uppercase;opacity:.75;border-bottom:2px solid var(--stamp);padding-bottom:6px;margin-right:40px}
+  .recipe h2{font:700 46px/1 Caveat,cursive;margin:14px 0 2px;color:var(--ink2)}
+  .recipe .project{font-size:18px;margin:0 0 6px}
+  .recipe .meta{font-size:13px;opacity:.8;margin:0 0 14px}
+  .recipe .desc{font:500 21px/1.3 Caveat,cursive;color:var(--pen);margin:0 0 6px}
+  .recipe h4{font-size:14px;letter-spacing:.14em;text-transform:uppercase;margin:20px 0 10px;display:flex;align-items:center;gap:10px}
+  .recipe h4::after{content:"";flex:1;border-bottom:1px dashed rgba(58,42,28,.5)}
+  .recipe .ingredients{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 16px}
+  .recipe .ingredients li{font:600 21px/1.2 Caveat,cursive}
+  .recipe .ingredients li::before{content:"☐ ";font-family:'Special Elite',monospace;font-size:14px}
+  .recipe .method{list-style:none;margin:0;padding:0;counter-reset:step}
+  .recipe .method li{counter-increment:step;position:relative;padding:0 0 16px 46px}
+  .recipe .method li::before{content:counter(step);position:absolute;left:0;top:2px;width:32px;height:32px;border:2px solid var(--ink2);
+    border-radius:50%;display:grid;place-items:center;font:700 20px/1 Caveat,cursive;transform:rotate(-6deg)}
+  .recipe .cook{font:700 25px/1.1 Caveat,cursive}
+  .recipe .phase{display:inline-block;margin-left:4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--stamp);white-space:nowrap}
+  .recipe .step-text{font-size:14px;line-height:1.5;margin:3px 0 0}
+  .recipe .note{font:500 20px/1.2 Caveat,cursive;color:var(--pen);margin:4px 0 0;transform:rotate(-.6deg)}
+  .recipe .note::before{content:"✎ "}
+  .recipe .results{margin:0;padding-left:20px;font:500 21px/1.35 Caveat,cursive;color:var(--pen)}
+  .recipe .stamp{position:absolute;right:30px;top:74px;width:96px;height:96px;border:3px double var(--stamp);border-radius:50%;
+    display:grid;place-items:center;text-align:center;color:var(--stamp);font-size:11px;letter-spacing:.08em;line-height:1.3;
+    transform:rotate(14deg);opacity:.75;text-transform:uppercase;pointer-events:none}
+  .recipe .actions{display:flex;gap:10px;margin-top:22px}
+  .recipe .actions a,.recipe .actions button{flex:1;text-align:center;padding:11px;border-radius:6px;font:16px 'Special Elite',monospace;text-decoration:none;cursor:pointer}
+  .recipe .visit{background:var(--stamp);color:#fff8ea;border:0;box-shadow:0 3px 0 #7d2019}
+  .recipe .back{background:transparent;border:2px solid var(--ink2);color:var(--ink2)}
+  /* Snapshots (polaroids) inside the recipe */
+  .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));grid-auto-flow:dense;gap:20px 18px;padding:6px 4px 4px}
+  /* Videos: full row, 16:9, playing on a loop like a GIF */
+  .shot.wide{grid-column:1/-1;--r:-.7deg !important}
+  .shot.wide .frame{aspect-ratio:16/9}
+  .shot.wide iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+  .shot .expand{position:absolute;right:8px;bottom:8px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;
+        font:12px Nunito,sans-serif;opacity:0;transition:opacity .2s}
+  .shot.wide:hover .expand,.shot.wide:focus-visible .expand{opacity:1}
+  .shot{position:relative;background:#fffdf7;border:0;padding:8px 8px 4px;cursor:zoom-in;text-align:center;
+        box-shadow:0 6px 14px rgba(60,35,10,.28);transform:rotate(var(--r,0deg));transition:transform .2s, box-shadow .2s}
+  .shot:nth-child(3n+1){--r:-2.5deg}.shot:nth-child(3n+2){--r:1.8deg}.shot:nth-child(3n){--r:-1deg}
+  .shot:hover,.shot:focus-visible{transform:rotate(0) scale(1.05);box-shadow:0 12px 24px rgba(60,35,10,.35);outline:none;z-index:1}
+  .shot::before{content:"";position:absolute;top:-9px;left:50%;width:56px;height:18px;transform:translateX(-50%) rotate(3deg);
+        background:rgba(255,248,220,.75);box-shadow:0 1px 2px rgba(0,0,0,.12);z-index:1}
+  .shot .frame{position:relative;aspect-ratio:4/3;overflow:hidden;background:#2b2118;display:grid;place-items:center;color:#f2e2c0;font-size:34px}
+  .shot .frame img,.shot .frame video{width:100%;height:100%;object-fit:cover;display:block}
+  .shot .play{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;background:rgba(181,53,43,.9);color:#fff;
+        display:grid;place-items:center;font-size:18px;padding-left:3px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+  .shot .cap{display:block;font:600 19px/1.15 Caveat,cursive;color:var(--ink2);padding:6px 2px 2px;min-height:1.4em}
+
+  /* Full-screen viewer */
+  .lightbox{position:fixed;inset:0;z-index:70;background:rgba(15,8,3,.88);display:grid;place-items:center;padding:24px 64px;
+        opacity:0;pointer-events:none;transition:opacity .2s}
+  .lightbox.show{opacity:1;pointer-events:auto}
+  .lightbox figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
+  .lightbox img,.lightbox video{max-width:min(1100px,100%);max-height:78vh;border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.6);background:#000}
+  .lightbox iframe{width:min(1100px,calc(100vw - 128px));aspect-ratio:16/9;max-height:78vh;border:0;border-radius:6px;background:#000}
+  .lightbox figcaption{font:600 24px/1.2 Caveat,cursive;color:#f2e2c0;text-align:center}
+  .lightbox .count{font:13px 'Special Elite',monospace;color:#bfa985;letter-spacing:.1em}
+  .lb-btn{position:absolute;border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.12);border-radius:50%;width:46px;height:46px;font-size:24px;line-height:1}
+  .lb-btn:hover{background:rgba(255,255,255,.25)}
+  .lb-close{top:16px;right:16px}.lb-prev{left:12px;top:50%;transform:translateY(-50%)}.lb-next{right:12px;top:50%;transform:translateY(-50%)}
+
+  @media (max-width:520px){ .lightbox{padding:60px 8px} .lightbox iframe{width:calc(100vw - 16px)} .lb-prev,.lb-next{top:auto;bottom:12px;transform:none} }
+  @media (max-width:520px){ .recipe{padding:30px 20px 22px} .recipe .stamp{display:none} .recipe h2{font-size:38px} }
+  .work:hover{transform:translateX(3px);border-color:var(--wood)}
+  .work .thumb{flex:none;width:54px;height:54px;border-radius:10px;background:#eed9b9 center/cover;display:grid;place-items:center;font-size:24px}
+  .work b{display:block;font-size:14px}
+  .work span{font-size:12px;color:#7b5a3e}
+
+  /* Modal (menu details + order) */
+  .overlay{position:fixed;inset:0;background:rgba(30,15,5,.55);backdrop-filter:blur(3px);z-index:50;
+           display:grid;place-items:center;padding:16px;opacity:0;pointer-events:none;transition:.25s}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .modal{position:relative;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:20px;
+         transform:translateY(20px) scale(.97);transition:.25s ease}
+  .overlay.show .modal{transform:none}
+  .close{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;
+         font-size:20px;line-height:1;background:rgba(255,255,255,.15);color:inherit}
+  .close:hover{background:rgba(255,255,255,.3)}
+
+  /* Chalkboard "about me" */
+  .chalk{background:var(--chalk);color:#f3efe6;padding:28px 26px 24px;border:12px solid var(--wood);
+         box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
+  .chalk h2{font:400 40px/1 'Caveat Brush',cursive;margin:0 0 4px}
+  .chalk .role{font:400 22px/1.2 'Caveat Brush',cursive;color:#ffcf7a;margin:0 0 14px}
+  .chalk p{margin:0 0 14px;line-height:1.55}
+  .chalk h4{font:400 22px/1 'Caveat Brush',cursive;margin:16px 0 8px;color:#ffcf7a}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips span{border:1.5px dashed rgba(255,255,255,.55);padding:3px 10px;border-radius:999px;font-size:13px}
+  .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  .links a{color:#fff;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px}
+  .links a:hover{background:rgba(255,255,255,.22)}
+
+  /* Wooden order form */
+  .order{background:linear-gradient(#f7e2c0,#efd2a4);padding:26px;border:10px solid var(--wood);color:var(--ink)}
+  .order .close{background:rgba(0,0,0,.08)}
+  .order h2{font:400 38px/1 'Caveat Brush',cursive;margin:0;color:var(--wood-dark)}
+  .order .hint{margin:4px 0 16px;font-size:14px;color:#7b5a3e}
+  .order label{display:block;font-weight:800;font-size:13px;margin:12px 0 5px}
+  .order input,.order textarea,.order select{width:100%;padding:10px 12px;border-radius:10px;border:2px solid #d4b184;
+         background:#fffaf1;font:inherit;color:inherit}
+  .order input:focus,.order textarea:focus,.order select:focus{outline:none;border-color:var(--red)}
+  .order textarea{min-height:110px;resize:vertical}
+  .dishes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .dishes label{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:12px;
+         border:2px solid #d4b184;background:#fffaf1;cursor:pointer;font-weight:600;font-size:12px;text-align:center}
+  .dishes input{display:none}
+  .dishes label:has(input:checked){border-color:var(--red);background:#ffe9e2}
+  .dishes .e{font-size:22px}
+  .btn{margin-top:18px;width:100%;padding:13px;border:0;border-radius:12px;cursor:pointer;background:var(--red);color:#fff;
+       font:800 16px Nunito,sans-serif;box-shadow:0 4px 0 #9e2a22;transition:.1s}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9e2a22}
+  .btn[disabled]{opacity:.6;cursor:wait}
+  .status{margin:10px 0 0;font-size:14px;font-weight:600;min-height:1em}
+  .status.ok{color:#2f7d32}.status.err{color:#b3261e}
+
+  @media (hover:none){ .hot .tag{opacity:1;transform:translate(calc(-50% + var(--dx,0px)),-4px)} }
+</style>
+</head>
+<body>
+<div class="backdrop"></div>
+
+<main class="stage" id="stage" aria-label="Food truck portfolio">
+  <div class="pulse" aria-hidden="true"></div>
+  <button class="hot" id="truck" aria-label="Order: get in touch"><span class="tag">🛎️ Place an order</span></button>
+  <button class="hot" id="menu"  aria-label="About me"><span class="tag">📋 About the chef</span></button>
+  <button class="hot food" id="f1" data-dish="0" aria-label="Works: Ayam Geprek"><span class="tag">🍗 Ayam Geprek</span></button>
+  <button class="hot food" id="f2" data-dish="1" aria-label="Works: Mapo Tofu"><span class="tag">🧊 Mapo Tofu</span></button>
+  <button class="hot food" id="f3" data-dish="2" aria-label="Works: Brisket"><span class="tag">🥩 Brisket</span></button>
+
+  <div class="work-card" id="workCard" role="dialog" aria-live="polite"></div>
+</main>
+
+<!-- About me (chalkboard) -->
+<div class="overlay" id="aboutModal">
+  <div class="modal chalk" role="dialog" aria-modal="true" aria-labelledby="aboutName">
+    <button class="close" data-close aria-label="Close">×</button>
+    <div id="aboutBody"></div>
+  </div>
+</div>
+
+<!-- Work details -->
+<div class="overlay" id="detailModal">
+  <div class="modal recipe" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <button class="close" data-close aria-label="Close">×</button>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- Full-screen viewer for screenshots and videos -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Media viewer">
+  <button class="lb-btn lb-close" aria-label="Close">×</button>
+  <button class="lb-btn lb-prev" aria-label="Previous">‹</button>
+  <figure id="lbFigure"></figure>
+  <button class="lb-btn lb-next" aria-label="Next">›</button>
+</div>
+
+<!-- Order (contact form) -->
+<div class="overlay" id="orderModal">
+  <form class="modal order" id="orderForm" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
+    <button type="button" class="close" data-close aria-label="Close">×</button>
+    <h2 id="orderTitle">Place your order</h2>
+    <p class="hint">Tell me what you're hungry for. Your order goes straight to my kitchen.</p>
+
+    <label>What are you ordering?</label>
+    <div class="dishes" id="dishPicker"></div>
+
+    <label for="oName">Your name</label>
+    <input id="oName" name="name" required autocomplete="name">
+    <label for="oEmail">Your email</label>
+    <input id="oEmail" name="email" type="email" required autocomplete="email">
+    <label for="oMsg">Order notes</label>
+    <textarea id="oMsg" name="message" required placeholder="Project details, timeline, budget…"></textarea>
+    <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+
+    <button class="btn" type="submit">Send order 🛎️</button>
+    <p class="status" id="orderStatus"></p>
+  </form>
+</div>
+
+<script>
+/* ============================================================
+   EDIT EVERYTHING HERE — your details, your works, your email
+   ============================================================ */
+const CONFIG = {
+  // Supabase: paste your Project URL and anon (public) key from
+  // Supabase → Project Settings → API. When both are set, the page loads everything
+  // below from your database instead, and saves orders to the `orders` table.
+  // Never paste the service_role key here — it would be public.
+  supabaseUrl: "https://ntlcpphuxqzbritgscoj.supabase.co",
+  supabaseAnonKey: "sb_publishable_1Szrp6UG4GXBn4KxGlJZEA_3tqtLJDX",
+  // All tables start with this prefix (they share a database with other projects),
+  // and screenshots/videos live in this storage bucket. Must match supabase/schema.sql.
+  tablePrefix: "foodtruck_",
+  storageBucket: "foodtruck",
+  // Edge Function that saves each order and emails the customer a confirmation
+  // (supabase/functions/foodtruck-order)
+  orderFunction: "foodtruck-order",
+
+  // Where orders go.
+  email: "bsean@buildmomentum.xyz",
+  // Optional: paste a Formspree endpoint (https://formspree.io/f/xxxx) to send
+  // emails directly from the page. Leave empty to open the visitor's mail app instead.
+  formEndpoint: "",
+
+  about: {
+    name: "Billy Sean TJ",
+    role: "Marketing Data & AI Operations",
+    bio: "I build the data kitchen behind marketing teams: tracking, customer data platforms, consent, and the AI tools that keep it all running. At Mindvalley I took Customer 360 and consent management from zero to full coverage, cut tracked events by 40% while raising data quality, and built AI workflows and custom MCP servers that cut tracking QA and deployment time by about 80%. I started as a backend and full-stack developer, so I can cook the whole dish, from the database to the dashboard.",
+    skills: ["Segment & Customer 360", "Consent Management (GDPR, CCPA)", "Google Tag Manager & Server-Side Tracking", "GA4, Mixpanel & Amplitude", "BigQuery & SQL", "Hightouch & Braze", "Tracking Plans & Data QA", "AI Workflows & MCP Servers", "NestJS & Microservices"],
+    links: [
+      { label: "LinkedIn", url: "https://linkedin.com/in/billy-sean-tj-718363121" }
+    ]
+  },
+
+  // One dish = one type of work. Each dish has a `recipe`: how you cook that kind of project.
+  // Clicking a work:
+  //   • has `caseStudy` → opens the dish's old recipe card, filled with that project
+  //   • only `url`      → opens that link in a new tab
+  // `caseStudy` fields (all optional):
+  //   special (true = red "Chef's Special" stamp), role, year, description, tools[] (shown as "Ingredients"), results[] (shown as "Chef's notes"),
+  //   notes[] — one handwritten note per recipe step, saying what you did in that step for this project.
+  //   media[] — screenshots and videos, shown as polaroids; click one to view it full screen:
+  //     { type: "image", src: "media/home.png", caption: "Home screen" }
+  //     { type: "video", src: "media/demo.mp4", caption: "Walkthrough", poster: "media/demo-cover.jpg" }
+  //     { type: "video", src: "https://www.youtube.com/watch?v=VIDEO_ID", caption: "Demo" }
+  //   Videos can be your own .mp4/.webm file, or a YouTube, Vimeo or Loom link.
+  //   In the recipe, videos fill a whole row and play silently on a loop (like a GIF);
+  //   clicking one opens it full screen with sound and controls.
+  // Backup copy of the menu, shown only if Supabase can't be reached. The live content is in Supabase.
+  dishes: [
+    { name: "Ayam Geprek", emoji: "🍗", subtitle: "Crispy, spicy, smashed — Web Apps", category: "Web App",
+      recipe: [
+        { cook: "Marinating", phase: "Requirement", text: "Define the target users, the problem the app solves, and its core features." },
+        { cook: "Seasoning the batter", phase: "Design", text: "Plan the user flow, screens, and visual style before writing code." },
+        { cook: "Deep frying", phase: "Build", text: "Develop the core features, front end, and back end." },
+        { cook: "Smashing and serving with sambal", phase: "Deploy", text: "Publish the app to a hosting platform and verify it works in production." }
+      ],
+      works: [
+        { title: "Operation Dashboard", desc: "Live operations dashboard", url: "", caseStudy: {} }
+      ]},
+    { name: "Mapo Tofu", emoji: "🧊", subtitle: "Soft with a kick — Data Infrastructure", category: "Data Infrastructure",
+      recipe: [
+        { cook: "Prepping the ingredients", phase: "Audit", text: "Inventory every tag, pixel, cookie, and data source, and map where each one sends data." },
+        { cook: "Heating the wok", phase: "Architecture", text: "Design the tracking plan, data model, and consent rules (GDPR, CCPA, PDPA) the stack must follow." },
+        { cook: "Stir-frying with aromatics", phase: "Implementation", text: "Set up tag management, consent, and the CDP, and connect every source to its destinations." },
+        { cook: "Simmering", phase: "Validate & Monitor", text: "Test every event and consent state, check data quality, and watch for new or broken tags." },
+        { cook: "Plating and serving", phase: "Activate & Hand Over", text: "Unify profiles into one customer view, document the setup, and train the team to use it." }
+      ],
+      works: [
+        { title: "Compliance Setup with Cookie Pro", desc: "Cookie consent & privacy compliance", url: "", caseStudy: {} },
+        { title: "Tag Manager Infrastructure", desc: "Tag management architecture", url: "", caseStudy: {} },
+        { title: "Segment CDP, 360 View", desc: "Unified 360° customer view", url: "", caseStudy: {} }
+      ]},
+    { name: "Brisket", emoji: "🥩", subtitle: "Low & slow — AI & Automation", category: "AI & Automation",
+      recipe: [
+        { cook: "Choosing the cut and the flavor profile", phase: "Goal Vision", text: "Define the desired outcome, the problem it solves, and the success metrics." },
+        { cook: "Trimming and applying the rub", phase: "Data Prep", text: "Collect, clean, and structure the data the model or workflow will use." },
+        { cook: "Low and slow smoking", phase: "Model & Workflow Build", text: "Build the AI model or automation logic and connect its steps." },
+        { cook: "Checking the internal temperature", phase: "Test & Monitor", text: "Verify accuracy, edge cases, and failures, then track performance over time." },
+        { cook: "Resting and slicing", phase: "Deploy and Integrate", text: "Connect the solution to existing tools and bring it into daily use." }
+      ],
+      works: [
+        { title: "QA Agent", desc: "AI agent for automated QA", url: "", caseStudy: {} },
+        { title: "Custom Company-Specific MCP", desc: "MCP server for internal tools & data", url: "", caseStudy: {} },
+        { title: "MMM Analysis", desc: "Marketing mix modeling", url: "", caseStudy: {} }
+      ]}
+  ]
+};
+/* ============================================================ */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Dish hover cards ---------- */
+const stage = $('#stage'), card = $('#workCard');
+let hideTimer, activeBtn = null;
+
+function renderWorks(d){
+  return `<h3>${d.emoji} ${esc(d.name)}</h3><p class="sub">${esc(d.subtitle)}</p>
+    <div class="works">${d.works.map((w, i) => {
+      const inner = `<div class="thumb" style="${w.image ? `background-image:url('${esc(w.image)}')` : ''}">${w.image ? '' : d.emoji}</div>
+        <div><b>${esc(w.title)}</b><span>${esc(w.desc)}</span></div>`;
+      return w.caseStudy
+        ? `<button class="work" data-work="${i}">${inner}<span class="go">›</span></button>`
+        : `<a class="work" href="${esc(w.url || '#')}" target="_blank" rel="noopener">${inner}<span class="go">↗</span></a>`;
+    }).join('')}</div>`;
+}
+
+let currentDish = null;
+card.addEventListener('click', e => {
+  const b = e.target.closest('[data-work]');
+  if (!b) return;
+  e.stopPropagation();
+  openDetail(CONFIG.dishes[currentDish], CONFIG.dishes[currentDish].works[b.dataset.work]);
+});
+
+/* ---------- Screenshots & videos ---------- */
+// Turns a YouTube / Vimeo / Loom link into an embeddable player; anything else is treated as a video file.
+function videoSource(src){
+  let m;
+  // `embed` = full player with sound (full-screen view); `loop` = silent, looping, no controls (GIF-style, in the recipe)
+  if ((m = src.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/)))
+    return { embed: `https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0`,
+             loop:  `https://www.youtube.com/embed/${m[1]}?autoplay=1&mute=1&loop=1&playlist=${m[1]}&controls=0&disablekb=1&modestbranding=1&playsinline=1&rel=0` };
+  if ((m = src.match(/vimeo\.com\/(?:video\/)?(\d+)/)))
+    return { embed: `https://player.vimeo.com/video/${m[1]}?autoplay=1`, loop: `https://player.vimeo.com/video/${m[1]}?background=1` };
+  if ((m = src.match(/loom\.com\/(?:share|embed)\/(\w+)/)))
+    return { embed: `https://www.loom.com/embed/${m[1]}?autoplay=1`, loop: `https://www.loom.com/embed/${m[1]}?autoplay=1&muted=1&hideEmbedTopBar=true&hide_owner=true&hide_share=true&hide_title=true` };
+  return { file: src };
+}
+function mediaThumb(m, emoji){
+  if (m.type !== 'video') return `<img src="${esc(m.src)}" alt="${esc(m.caption || '')}" loading="lazy">`;
+  const v = videoSource(m.src);
+  if (v.file) return `<video src="${esc(v.file)}" ${m.poster ? `poster="${esc(m.poster)}"` : ''} autoplay muted loop playsinline preload="auto"></video>`;
+  return `<iframe src="${esc(v.loop)}" title="${esc(m.caption || 'Video')}" allow="autoplay; encrypted-media" tabindex="-1" loading="lazy"></iframe>`;
+}
+
+const lightbox = $('#lightbox'), lbFigure = $('#lbFigure');
+let lbItems = [], lbIndex = 0;
+function showMedia(i){
+  lbIndex = (i + lbItems.length) % lbItems.length;
+  const m = lbItems[lbIndex], cap = esc(m.caption || '');
+  let el;
+  if (m.type === 'video'){
+    const v = videoSource(m.src);
+    el = v.embed
+      ? `<iframe src="${esc(v.embed)}" title="${cap}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`
+      : `<video src="${esc(v.file)}" ${m.poster ? `poster="${esc(m.poster)}"` : ''} controls autoplay playsinline></video>`;
+  } else el = `<img src="${esc(m.src)}" alt="${cap}">`;
+  lbFigure.innerHTML = `${el}<figcaption>${cap}</figcaption>${lbItems.length > 1 ? `<div class="count">${lbIndex + 1} / ${lbItems.length}</div>` : ''}`;
+  lightbox.querySelectorAll('.lb-prev,.lb-next').forEach(b => b.hidden = lbItems.length < 2);
+}
+function openLightbox(items, i){ lbItems = items; showMedia(i); lightbox.classList.add('show'); lightbox.querySelector('.lb-close').focus(); }
+function closeLightbox(){ lightbox.classList.remove('show'); lbFigure.innerHTML = ''; /* stops any playing video */ }
+lightbox.addEventListener('click', e => {
+  if (e.target.closest('.lb-prev')) return showMedia(lbIndex - 1);
+  if (e.target.closest('.lb-next')) return showMedia(lbIndex + 1);
+  if (e.target === lightbox || e.target.closest('.lb-close')) closeLightbox();
+});
+$('#detailBody').addEventListener('click', e => {
+  const s = e.target.closest('[data-shot]');
+  if (s) openLightbox(CONFIG.dishes[currentDish].works[currentWork].caseStudy.media, +s.dataset.shot);
+});
+let currentWork = null;
+
+function openDetail(d, w){
+  currentWork = d.works.indexOf(w);
+  const x = w.caseStudy, no = String(CONFIG.dishes.indexOf(d) + 1).padStart(2, '0');
+  const meta = [x.role && `Chef: ${x.role}`, x.year && `Year: ${x.year}`].filter(Boolean).map(esc).join(' · ');
+  $('#detailBody').innerHTML = `
+    <div class="no">Recipe No. ${no} · ${esc(d.category)}</div>
+    ${x.special ? `<div class="stamp">Chef's<br>Special<br>${d.emoji}</div>` : ''}
+    <h2 id="detailTitle">${esc(d.name)}</h2>
+    <p class="project">${esc(w.title)}</p>
+    ${meta ? `<p class="meta">${meta}</p>` : ''}
+    ${x.description ? `<p class="desc">${esc(x.description)}</p>` : ''}
+    ${x.media?.length ? `<h4>From the kitchen</h4><div class="shots">${x.media.map((m, i) => `
+      <button class="shot${m.type === 'video' ? ' wide' : ''}" data-shot="${i}" aria-label="View ${esc(m.caption || m.type)}">
+        <span class="frame">${mediaThumb(m, d.emoji)}${m.type === 'video' ? '<span class="expand">⛶ Watch with sound</span>' : ''}</span>
+        <span class="cap">${esc(m.caption || '')}</span>
+      </button>`).join('')}</div>` : ''}
+    ${x.tools?.length ? `<h4>Ingredients</h4><ul class="ingredients">${x.tools.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    <h4>Method</h4>
+    <ol class="method">${d.recipe.map((s, i) => `
+      <li>
+        <span class="cook">${esc(s.cook)}</span> <span class="phase">→ ${esc(s.phase)}</span>
+        <p class="step-text">${esc(s.text)}</p>
+        ${x.notes?.[i] ? `<p class="note">${esc(x.notes[i])}</p>` : ''}
+      </li>`).join('')}</ol>
+    ${x.results?.length ? `<h4>Chef's notes</h4><ul class="results">${x.results.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+    <div class="actions">
+      <button class="back" data-close>← Back to ${esc(d.name)}</button>
+      ${w.url && w.url !== '#' ? `<a class="visit" href="${esc(w.url)}" target="_blank" rel="noopener">Taste it live ↗</a>` : ''}
+    </div>`;
+  card.classList.remove('show');
+  open('#detailModal');
+}
+// "Back" returns to the dish's works card
+$('#detailModal').addEventListener('click', e => {
+  if (e.target.closest('.back')) setTimeout(() => showCard(document.querySelector(`.food[data-dish="${currentDish}"]`)), 0);
+});
+
+function showCard(btn){
+  clearTimeout(hideTimer);
+  if (activeBtn && activeBtn !== btn) activeBtn.classList.remove('active');
+  activeBtn = btn; btn.classList.add('active');
+  currentDish = btn.dataset.dish;
+  card.innerHTML = renderWorks(CONFIG.dishes[currentDish]);
+  // Position the card above the dish, kept inside the stage.
+  const s = stage.getBoundingClientRect(), b = btn.getBoundingClientRect();
+  const cw = card.offsetWidth, ch = card.offsetHeight;
+  // Work in screen coordinates (the stage can be larger than the screen), keep the card on screen.
+  const vw = innerWidth, vh = innerHeight;
+  let x = b.left + b.width/2 - cw/2;
+  let y = b.top - ch - 8;
+  x = Math.max(8, Math.min(x, vw - cw - 8));
+  y = Math.max(8, Math.min(y, vh - ch - 8));
+  card.style.left = (x - s.left) + 'px'; card.style.top = (y - s.top) + 'px';
+  card.classList.add('show');
+}
+function hideCard(){
+  hideTimer = setTimeout(() => {
+    card.classList.remove('show');
+    activeBtn && activeBtn.classList.remove('active'); activeBtn = null;
+  }, 180);
+}
+document.querySelectorAll('.food').forEach(btn => {
+  // Hover only highlights (via CSS); the card opens on click.
+  btn.addEventListener('click', e => { e.stopPropagation(); activeBtn === btn && card.classList.contains('show') ? hideCard() : showCard(btn); });
+});
+document.addEventListener('click', e => { if (!card.contains(e.target)) hideCard(); });
+
+/* ---------- Modals ---------- */
+function open(id){ $(id).classList.add('show'); setTimeout(() => $(id).querySelector('input, .close')?.focus(), 50); }
+function closeAll(){ document.querySelectorAll('.overlay.show').forEach(o => o.classList.remove('show')); }
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => {
+  if (e.target === o || e.target.closest('[data-close]')) closeAll();
+}));
+addEventListener('keydown', e => {
+  if (lightbox.classList.contains('show')){
+    if (e.key === 'Escape') closeLightbox();
+    else if (e.key === 'ArrowLeft') showMedia(lbIndex - 1);
+    else if (e.key === 'ArrowRight') showMedia(lbIndex + 1);
+    return;
+  }
+  if (e.key === 'Escape'){ closeAll(); hideCard(); }
+});
+
+/* ---------- Supabase ---------- */
+// Talks to Supabase's REST API directly with fetch — no library needed.
+const SB = CONFIG.supabaseUrl && CONFIG.supabaseAnonKey
+  ? { url: CONFIG.supabaseUrl.replace(/\/+$/, ''), key: CONFIG.supabaseAnonKey } : null;
+const T = CONFIG.tablePrefix || '';   // table name prefix
+
+function sbFetch(path, opts = {}){
+  return fetch(`${SB.url}/rest/v1/${path}`, { ...opts,
+    headers: { apikey: SB.key, Authorization: `Bearer ${SB.key}`, 'Content-Type': 'application/json', ...opts.headers } });
+}
+async function sbGet(path){
+  const r = await sbFetch(path);
+  if (!r.ok) throw new Error(`Supabase ${path}: ${r.status} ${await r.text()}`);
+  return r.json();
+}
+// A media path like "booking/home.png" means a file in the public storage bucket (CONFIG.storageBucket).
+// Full URLs and files shipped with the site (media/…) are used as they are.
+function sbFile(src){
+  if (!src) return src;
+  if (/^(https?:)?\/\//.test(src) || src.startsWith('media/') || src.startsWith('/') || src.startsWith('data:')) return src;
+  return `${SB.url}/storage/v1/object/public/${CONFIG.storageBucket}/${src.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+// Loads the database into the same shape as CONFIG, so the rest of the page doesn't change.
+async function loadFromSupabase(){
+  const [profiles, dishes] = await Promise.all([
+    sbGet(`${T}profile?select=*&limit=1`),
+    sbGet(`${T}dishes?select=*,recipe_steps:${T}recipe_steps(*),works:${T}works(*,work_media:${T}work_media(*))&order=position.asc,id.asc`)
+  ]);
+  const byPos = (a, b) => (a.position - b.position) || (a.id - b.id);
+  const p = profiles[0];
+  if (p){
+    CONFIG.about = { name: p.name, role: p.role || '', bio: p.bio || '', skills: p.skills || [], links: p.links || [] };
+    if (p.email) CONFIG.email = p.email;
+  }
+  if (dishes.length) CONFIG.dishes = dishes.sort(byPos).map(d => ({
+    name: d.name, emoji: d.emoji, subtitle: d.subtitle || '', category: d.category || '',
+    recipe: (d.recipe_steps || []).sort(byPos).map(s => ({ cook: s.cook, phase: s.phase, text: s.text || '' })),
+    works: (d.works || []).sort(byPos).map(w => ({
+      title: w.title, desc: w.description || '', url: w.url || '', image: sbFile(w.image) || '',
+      caseStudy: w.has_case_study ? {
+        role: w.cs_role, year: w.cs_year, description: w.cs_description, special: !!w.is_chefs_special,
+        tools: w.tools, results: w.results, notes: w.step_notes,
+        media: (w.work_media || []).sort(byPos).map(m => ({
+          type: m.type, src: m.type === 'video' && videoSource(m.src).embed ? m.src : sbFile(m.src),
+          caption: m.caption || '', poster: sbFile(m.poster) || undefined }))
+      } : undefined
+    }))
+  }));
+}
+
+/* ---------- Render content (About card, dish labels, order picker) ---------- */
+function renderContent(){
+  requestAnimationFrame(() => typeof fitTags === 'function' && fitTags());
+  const a = CONFIG.about;
+  $('#aboutBody').innerHTML = `
+    <h2 id="aboutName">${esc(a.name)}</h2>
+    <p class="role">${esc(a.role)}</p>
+    <p>${esc(a.bio)}</p>
+    <h4>On the menu</h4>
+    <div class="chips">${a.skills.map(s => `<span>${esc(s)}</span>`).join('')}</div>
+    <h4>Find me</h4>
+    <div class="links">${a.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}
+      <a href="mailto:${esc(CONFIG.email)}">Email</a></div>`;
+
+  // The three plates in the picture show the first three dishes.
+  document.querySelectorAll('.food').forEach(btn => {
+    const d = CONFIG.dishes[btn.dataset.dish];
+    btn.hidden = !d;
+    if (d){ btn.querySelector('.tag').textContent = `${d.emoji} ${d.name}`; btn.setAttribute('aria-label', `Works: ${d.name}`); }
+  });
+
+  $('#dishPicker').innerHTML = CONFIG.dishes.map((d, i) => `
+    <label><input type="checkbox" name="dishes" value="${esc(d.name)}" ${i===0?'checked':''}>
+    <span class="e">${d.emoji}</span>${esc(d.name)}</label>`).join('');
+}
+
+// Nudge hotspot labels sideways so they never run off the edge of the screen
+// (on phones the picture is wider than the screen, so its edges are cropped).
+function fitTags(){
+  document.querySelectorAll('.hot .tag').forEach(t => {
+    const h = t.parentElement.getBoundingClientRect(), w = t.offsetWidth;
+    const left = h.left + h.width / 2 - w / 2;
+    const dx = left < 8 ? 8 - left : Math.min(0, innerWidth - 8 - (left + w));
+    t.style.setProperty('--dx', dx + 'px');
+  });
+}
+addEventListener('resize', fitTags);
+document.fonts?.ready.then(fitTags);
+
+renderContent();   // show the built-in content right away…
+if (SB) loadFromSupabase()
+  .then(renderContent)   // …then swap in the database content
+  .catch(err => console.warn('Could not load from Supabase; showing the built-in content instead.', err));
+
+$('#menu').addEventListener('click', e => { e.stopPropagation(); hideCard(); open('#aboutModal'); });
+$('#truck').addEventListener('click', e => { e.stopPropagation(); hideCard(); open('#orderModal'); });
+
+/* ---------- Orders ---------- */
+// Orders go to the Edge Function, which saves them to foodtruck_orders and emails the customer
+// a "we've received your order" confirmation. If the function can't be reached (e.g. not deployed
+// yet), the order is saved straight to the table instead — never lost, just no confirmation email.
+async function placeOrder(order){
+  try{
+    const r = await fetch(`${SB.url}/functions/v1/${CONFIG.orderFunction}`, {
+      method: 'POST', headers: { apikey: SB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(order) });
+    if (r.ok) return r;
+    if (r.status >= 400 && r.status < 500 && r.status !== 404) return r;   // the function rejected the order itself
+    console.warn('Order function unavailable:', r.status);
+  }catch(err){ console.warn('Order function unreachable:', err); }
+  return sbFetch(`${T}orders`, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(order) });
+}
+$('#orderForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, status = $('#orderStatus'), btn = f.querySelector('.btn');
+  const fd = new FormData(f);
+  if (fd.get('_gotcha')) return;   // spam bot filled the hidden field
+  const picked = fd.getAll('dishes');
+  const dishes = picked.join(', ') || 'Chef’s choice';
+  const subject = `New order from ${fd.get('name')}: ${dishes}`;
+  const done = () => { status.className = 'status ok'; status.textContent = 'Order received! I\'ll get back to you soon. 🍽️'; f.reset(); };
+  status.className = 'status'; status.textContent = '';
+
+  // Without Supabase or Formspree, fall back to the visitor's email app.
+  if (!SB && !CONFIG.formEndpoint){
+    const body = `Name: ${fd.get('name')}\nEmail: ${fd.get('email')}\nOrdering: ${dishes}\n\n${fd.get('message')}`;
+    location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    status.className = 'status ok'; status.textContent = 'Opening your email app to send the order…';
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try{
+    const jobs = [];
+    if (SB) jobs.push(placeOrder({ name: fd.get('name'), email: fd.get('email'), dishes: picked, message: fd.get('message') }));
+    if (CONFIG.formEndpoint){
+      const mail = new FormData(f); mail.set('dishes', dishes); mail.set('_subject', subject);
+      jobs.push(fetch(CONFIG.formEndpoint, { method: 'POST', body: mail, headers: { Accept: 'application/json' } }));
+    }
+    let reason = '';
+    const results = await Promise.all(jobs.map(j => j.then(async r => {
+      if (!r.ok) try { reason = (await r.clone().json()).error || reason; } catch {}
+      return r.ok;
+    }, () => false)));
+    if (!results.some(Boolean)) throw new Error(reason);
+    done();
+  }catch(err){
+    status.className = 'status err'; status.textContent = err.message || 'Something went wrong. Please try again or email me directly.';
+  }finally{ btn.disabled = false; btn.textContent = 'Send order 🛎️'; }
+});
+</script>
+</body>
+</html>
