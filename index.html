@@ -284,8 +284,11 @@
 
     <label for="oName">Your name</label>
     <input id="oName" name="name" required autocomplete="name">
+    <p class="hint contact-hint">How should I reach you? Fill in at least one.</p>
     <label for="oEmail">Your email</label>
-    <input id="oEmail" name="email" type="email" required autocomplete="email">
+    <input id="oEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com">
+    <label for="oWa">WhatsApp number</label>
+    <input id="oWa" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" placeholder="+62 812 3456 7890">
     <label for="oMsg">Order notes</label>
     <textarea id="oMsg" name="message" required placeholder="Project details, timeline, budget…"></textarea>
     <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
@@ -667,9 +670,16 @@ $('#orderForm').addEventListener('submit', async e => {
   const done = () => { status.className = 'status ok'; status.textContent = 'Order received! I\'ll get back to you soon. 🍽️'; f.reset(); };
   status.className = 'status'; status.textContent = '';
 
+  // Email or WhatsApp: at least one, and a WhatsApp number needs 8–15 digits (with country code)
+  const email = String(fd.get('email') || '').trim(), whatsapp = String(fd.get('whatsapp') || '').trim();
+  const waDigits = whatsapp.replace(/\D/g, '');
+  if (!email && !whatsapp){ status.className = 'status err'; status.textContent = 'Please add your email or WhatsApp number so I can reach you.'; $('#oEmail').focus(); return; }
+  if (whatsapp && (waDigits.length < 8 || waDigits.length > 15 || /[^\d\s()+.-]/.test(whatsapp))){
+    status.className = 'status err'; status.textContent = 'Please enter a valid WhatsApp number, with country code (e.g. +62 812 3456 7890).'; $('#oWa').focus(); return; }
+
   // Without Supabase or Formspree, fall back to the visitor's email app.
   if (!SB && !CONFIG.formEndpoint){
-    const body = `Name: ${fd.get('name')}\nEmail: ${fd.get('email')}\nOrdering: ${dishes}\n\n${fd.get('message')}`;
+    const body = `Name: ${fd.get('name')}\nEmail: ${email || '-'}\nWhatsApp: ${whatsapp || '-'}\nOrdering: ${dishes}\n\n${fd.get('message')}`;
     location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     status.className = 'status ok'; status.textContent = 'Opening your email app to send the order…';
     return;
@@ -678,7 +688,7 @@ $('#orderForm').addEventListener('submit', async e => {
   btn.disabled = true; btn.textContent = 'Sending…';
   try{
     const jobs = [];
-    if (SB) jobs.push(placeOrder({ name: fd.get('name'), email: fd.get('email'), dishes: picked, message: fd.get('message') }));
+    if (SB) jobs.push(placeOrder({ name: fd.get('name'), email: email || null, whatsapp: whatsapp ? '+' + waDigits : null, dishes: picked, message: fd.get('message') }));
     if (CONFIG.formEndpoint){
       const mail = new FormData(f); mail.set('dishes', dishes); mail.set('_subject', subject);
       jobs.push(fetch(CONFIG.formEndpoint, { method: 'POST', body: mail, headers: { Accept: 'application/json' } }));

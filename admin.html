@@ -285,6 +285,9 @@ function setTab(tab){
   render();
 }
 document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+// WhatsApp chat link with a ready-made greeting
+const waLink = o => `https://wa.me/${String(o.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${String(o.name).split(' ')[0]}, thanks for your Food Truck order #${o.id}!`)}`;
+
 function render(){
   const main = $('#main');
   syncAllWorks();   // keep anything typed in open project cards
@@ -311,7 +314,7 @@ function renderOrders(){
       <div class="card order" data-status="${esc(o.status)}" data-id="${o.id}">
         <div>
           <div class="name">${esc(o.name)}</div>
-          <div class="meta"><a href="mailto:${esc(o.email)}">${esc(o.email)}</a> · ${esc(when(o.created_at))} · #${o.id}</div>
+          <div class="meta">${o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a> · ` : ''}${o.whatsapp ? `<a href="${waLink(o)}" target="_blank" rel="noopener">WhatsApp ${esc(o.whatsapp)}</a> · ` : ''}${esc(when(o.created_at))} · #${o.id}</div>
           <div class="dish-chips">${(o.dishes?.length ? o.dishes : ['Chef’s choice']).map(d => `<span>${esc(d)}</span>`).join('')}</div>
         </div>
         <div class="side">
@@ -319,7 +322,8 @@ function renderOrders(){
             ${STATUSES.map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}
           </select>
           <div class="row">
-            <a class="btn small" href="mailto:${esc(o.email)}?subject=${encodeURIComponent('Your Food Truck order #' + o.id)}">Reply</a>
+            ${o.email ? `<a class="btn small" href="mailto:${esc(o.email)}?subject=${encodeURIComponent('Your Food Truck order #' + o.id)}">Reply by email</a>` : ''}
+            ${o.whatsapp ? `<a class="btn small" href="${waLink(o)}" target="_blank" rel="noopener">Reply on WhatsApp</a>` : ''}
             <button class="btn small danger" data-action="delete-order">Delete</button>
           </div>
         </div>

@@ -14,6 +14,9 @@
 //   ORDER_EMAIL_BCC   (optional) also send yourself a copy of every confirmation, e.g. bsean@buildmomentum.xyz
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 //
+// Visitors give an email, a WhatsApp number, or both. The confirmation email is only sent
+// when there's an email; WhatsApp-only orders are just saved (reply from the admin panel).
+//
 // Anti-abuse: because this emails whatever address a visitor types, the email never repeats
 // the visitor's free-text notes, only lists dishes that really exist on your menu, and is
 // rate-limited (3 per address per 10 minutes, 30 in total per hour).
@@ -36,7 +39,7 @@ const esc = (s: unknown) =>
 
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 
-type Order = { name: string; email: string; dishes: string[]; message: string };
+type Order = { name: string; email: string | null; whatsapp: string | null; dishes: string[]; message: string };
 type Menu = { names: string[]; emoji: Record<string, string>; chef: string };
 type Mail = { from: string; to: string; bcc?: string; replyTo: string; subject: string; text: string; html: string };
 
@@ -72,10 +75,11 @@ async function count(query: string): Promise<number> {
   const r = await db(`foodtruck_orders?select=id&${query}`);
   return r.ok ? (await r.json()).length : 0;
 }
-export async function tooMany(email: string): Promise<boolean> {
+export async function tooMany(o: Pick<Order, "email" | "whatsapp">): Promise<boolean> {
   const tenMin = new Date(Date.now() - 10 * 60e3).toISOString(), hour = new Date(Date.now() - 60 * 60e3).toISOString();
+  const who = o.email ? `email=eq.${encodeURIComponent(o.email)}` : `whatsapp=eq.${encodeURIComponent(o.whatsapp ?? "")}`;
   const [mine, all] = await Promise.all([
-    count(`email=eq.${encodeURIComponent(email)}&created_at=gte.${tenMin}`),
+    count(`${who}&created_at=gte.${tenMin}`),
     count(`created_at=gte.${hour}`),
   ]);
   return mine >= 3 || all >= 30;
@@ -87,13 +91,17 @@ export function validate(input: any, menu: Menu): string | Order {
   if (input._gotcha) return "spam";
   const name = String(input.name ?? "").replace(/\s+/g, " ").trim();
   const email = String(input.email ?? "").trim();
+  const waRaw = String(input.whatsapp ?? "").trim(), waDigits = waRaw.replace(/\D/g, "");
   const message = String(input.message ?? "").trim();
   const picked = Array.isArray(input.dishes) ? input.dishes.map((d: unknown) => String(d).trim()) : [];
   const dishes = menu.names.length ? picked.filter((d: string) => menu.names.includes(d)) : picked.slice(0, 5).map((d: string) => d.slice(0, 60));
   if (!name || name.length > 80) return "Please enter your name (up to 80 characters).";
-  if (!EMAIL_RE.test(email) || email.length > 254) return "Please enter a valid email.";
+  if (!email && !waRaw) return "Please add your email or WhatsApp number so we can reach you.";
+  if (email && (!EMAIL_RE.test(email) || email.length > 254)) return "Please enter a valid email.";
+  if (waRaw && (waDigits.length < 8 || waDigits.length > 15 || /[^\d\s()+.-]/.test(waRaw)))
+    return "Please enter a valid WhatsApp number, with country code.";
   if (!message || message.length > 5000) return "Please add some order notes (up to 5000 characters).";
-  return { name, email, message, dishes: [...new Set(dishes)] as string[] };
+  return { name, email: email || null, whatsapp: waRaw ? `+${waDigits}` : null, message, dishes: [...new Set(dishes)] as string[] };
 }
 
 // ---------- The confirmation email ----------
@@ -105,7 +113,7 @@ export function buildConfirmation(o: Order, id: unknown, menu: Menu): Mail {
   const ref = `#${String(id).padStart(4, "0")}`;
   return {
     from: env("ORDER_EMAIL_FROM") || `Food Truck <${user}>`,
-    to: o.email,
+    to: o.email!,
     bcc: env("ORDER_EMAIL_BCC") || undefined,
     replyTo: user,
     subject: `Order ${ref} received — we're firing up the grill 🔥`,
@@ -166,11 +174,14 @@ export async function handler(req: Request, deps = { loadMenu, saveOrder, tooMan
   if (order === "spam") return json(200, { saved: false, emailed: false });   // quietly ignore bots
   if (typeof order === "string") return json(400, { error: order });
 
-  if (await deps.tooMany(order.email)) return json(429, { error: "Too many orders right now — please try again in a few minutes." });
+  if (await deps.tooMany(order)) return json(429, { error: "Too many orders right now — please try again in a few minutes." });
 
   let row;
   try { row = await deps.saveOrder(order); }
   catch (e) { console.error(e); return json(500, { error: "Could not save the order" }); }
+
+  // WhatsApp-only order: nothing to email.
+  if (!order.email) return json(200, { saved: true, emailed: false, id: row.id });
 
   // The order is saved even if the email fails; the visitor still sees a success message.
   try {
