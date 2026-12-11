@@ -37,6 +37,12 @@
     .backdrop{ background-image:url(foodtruck-night-mobile.webp) }
   }
 
+  /* Back to the main CV site — same cream pill look as the hotspot tags */
+  .back-home{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));z-index:5;
+    background:var(--cream);color:var(--wood-dark);font:800 14px/1 Nunito,sans-serif;text-decoration:none;
+    padding:9px 14px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25);transition:.2s}
+  .back-home:hover,.back-home:focus-visible{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.35);outline:none}
+
   /* Hotspots */
   .hot{position:absolute;cursor:pointer;border-radius:40%;background:none;border:0;padding:0;
        transition:box-shadow .25s, background .25s}
@@ -239,6 +245,7 @@
 </head>
 <body>
 <div class="backdrop"></div>
+<a class="back-home" href="https://billysean.github.io" aria-label="Back to Billy Sean's CV">← Back to CV</a>
 
 <main class="stage" id="stage" aria-label="Food truck portfolio">
   <div class="pulse" aria-hidden="true"></div>
